@@ -4,19 +4,24 @@ import com.google.gson.annotations.SerializedName
 
 data class User(
     val id: Int,
-    val email: String,
+    val email: String = "",
     val name: String,
-    val age: Int,
-    val city: String,
-    val role: String,
+    val age: Int = 20,
+    val city: String = "Москва",
+    val role: String = "Музыкант",
     val instrument: String = "",
     @SerializedName("skill_level") val skillLevel: String = "Любитель",
     val genres: String = "",
     val bio: String = "",
     @SerializedName("avatar_url") val avatarUrl: String = "",
+    @SerializedName("playlist_url") val playlistUrl: String = "",
+    @SerializedName("playlist_platform") val playlistPlatform: String = "",
     @SerializedName("looking_for_company") val lookingForCompany: Boolean = false,
     @SerializedName("is_online") val isOnline: Boolean = true,
-    @SerializedName("match_score") val matchScore: Int = 85
+    @SerializedName("last_seen") val lastSeen: String = "",
+    @SerializedName("status_text") val statusText: String = "Онлайн",
+    @SerializedName("match_score") val matchScore: Int = 85,
+    @SerializedName("match_reason") val matchReason: String = ""
 )
 
 data class AuthResponse(
@@ -38,7 +43,8 @@ data class RegisterRequest(
     val role: String = "Музыкант",
     val instrument: String = "",
     val genres: String = "Рок, Инди",
-    @SerializedName("avatar_url") val avatarUrl: String = ""
+    @SerializedName("avatar_url") val avatarUrl: String = "",
+    @SerializedName("playlist_url") val playlistUrl: String = ""
 )
 
 data class ProfileUpdateRequest(
@@ -47,7 +53,8 @@ data class ProfileUpdateRequest(
     val instrument: String? = null,
     val genres: String? = null,
     val bio: String? = null,
-    @SerializedName("avatar_url") val avatarUrl: String? = null
+    @SerializedName("avatar_url") val avatarUrl: String? = null,
+    @SerializedName("playlist_url") val playlistUrl: String? = null
 )
 
 data class PhotoUploadResponse(
@@ -61,7 +68,10 @@ data class ChatPreview(
     val role: String = "",
     val instrument: String = "",
     @SerializedName("is_online") val isOnline: Boolean = false,
-    @SerializedName("last_message") val lastMessage: String = ""
+    @SerializedName("last_seen") val lastSeen: String = "",
+    @SerializedName("status_text") val statusText: String = "Был(а) недавно",
+    @SerializedName("last_message") val lastMessage: String = "",
+    @SerializedName("unread_count") val unreadCount: Int = 0
 )
 
 data class ChatMessage(
@@ -69,6 +79,7 @@ data class ChatMessage(
     @SerializedName("sender_id") val senderId: Int,
     @SerializedName("receiver_id") val receiverId: Int,
     val text: String,
+    @SerializedName("is_read") val isRead: Boolean = false,
     @SerializedName("created_at") val createdAt: String = ""
 )
 
@@ -117,5 +128,58 @@ data class Community(
     val city: String,
     val genre: String,
     val description: String,
+    @SerializedName("members_count") val membersCount: Int,
+    @SerializedName("posts_count") val postsCount: Int = 0,
+    @SerializedName("is_member") val isMember: Boolean = false
+)
+
+data class CommunityPost(
+    val id: Int,
+    @SerializedName("community_id") val communityId: Int,
+    @SerializedName("author_id") val authorId: Int,
+    @SerializedName("author_name") val authorName: String,
+    @SerializedName("author_avatar_url") val authorAvatarUrl: String = "",
+    @SerializedName("author_role") val authorRole: String = "",
+    val text: String,
+    @SerializedName("created_at") val createdAt: String = ""
+)
+
+data class CommunityDetail(
+    val id: Int,
+    val name: String,
+    val city: String,
+    val genre: String,
+    val description: String,
+    @SerializedName("is_member") val isMember: Boolean = false,
+    @SerializedName("members_count") val membersCount: Int = 0,
+    @SerializedName("posts_count") val postsCount: Int = 0,
+    val members: List<User> = emptyList(),
+    val posts: List<CommunityPost> = emptyList()
+)
+
+data class CommunityToggleResponse(
+    @SerializedName("community_id") val communityId: Int,
+    @SerializedName("is_member") val isMember: Boolean,
     @SerializedName("members_count") val membersCount: Int
+)
+
+data class CommunityPostCreateRequest(
+    val text: String
+)
+
+data class NotificationItem(
+    val type: String,
+    val title: String,
+    val body: String,
+    @SerializedName("peer_id") val peerId: Int? = null,
+    @SerializedName("peer_name") val peerName: String? = null,
+    @SerializedName("peer_avatar_url") val peerAvatarUrl: String? = null,
+    @SerializedName("community_id") val communityId: Int? = null,
+    @SerializedName("created_at") val createdAt: String = ""
+)
+
+data class NotificationsResponse(
+    @SerializedName("unread_messages_count") val unreadMessagesCount: Int = 0,
+    @SerializedName("total_badge") val totalBadge: Int = 0,
+    val items: List<NotificationItem> = emptyList()
 )
