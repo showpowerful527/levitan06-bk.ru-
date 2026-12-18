@@ -69,16 +69,36 @@ interface JamHubApi {
     ): FavoriteToggleResponse
 
     @GET("api/communities")
-    suspend fun listCommunities(): List<Community>
+    suspend fun listCommunities(@Header("Authorization") auth: String? = null): List<Community>
+
+    @GET("api/communities/{communityId}")
+    suspend fun getCommunityDetail(
+        @Header("Authorization") auth: String? = null,
+        @Path("communityId") communityId: Int
+    ): CommunityDetail
+
+    @POST("api/communities/{communityId}/toggle")
+    suspend fun toggleCommunity(
+        @Header("Authorization") auth: String,
+        @Path("communityId") communityId: Int
+    ): CommunityToggleResponse
+
+    @POST("api/communities/{communityId}/posts")
+    suspend fun createCommunityPost(
+        @Header("Authorization") auth: String,
+        @Path("communityId") communityId: Int,
+        @Body body: CommunityPostCreateRequest
+    ): CommunityPost
+
+    @GET("api/notifications")
+    suspend fun getNotifications(@Header("Authorization") auth: String): NotificationsResponse
 }
 
 object ApiClient {
-    // Для эмулятора Android адрес локального ПК — 10.0.2.2:8000.
-    // Для продакшн-сервера замените на ваш домен или IP.
     const val BASE_URL = "http://10.0.2.2:8000/"
 
     private val logger = HttpLoggingInterceptor().apply {
-        level = HttpLoggingInterceptor.Level.BODY
+        level = HttpLoggingInterceptor.Level.BASIC
     }
 
     private val client = OkHttpClient.Builder()
