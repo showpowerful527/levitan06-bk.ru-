@@ -1,10 +1,12 @@
 package ru.jamhub.app
 
+import android.app.Activity
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -184,6 +186,25 @@ fun JamHubApp() {
         }
     }
 
+    var showExitDialog by remember { mutableStateOf(false) }
+    val activity = context as? Activity
+
+    BackHandler(enabled = !isInitializing) {
+        when {
+            showExitDialog -> showExitDialog = false
+            showNotifications -> showNotifications = false
+            showAuthDialog -> showAuthDialog = false
+            activeCommunity != null -> activeCommunity = null
+            selectedTab == 2 && activePeer != null -> {
+                activePeer = null
+                refreshChats()
+                refreshNotifications()
+            }
+            selectedTab != 0 -> selectedTab = 0
+            else -> showExitDialog = true
+        }
+    }
+
     if (isInitializing) {
         JamHubSplashScreen()
         return
@@ -317,6 +338,19 @@ fun JamHubApp() {
                                 }
                         }
                     },
+                    onCreateCommunity = { req ->
+                        scope.launch {
+                            runCatching { ApiClient.api.createCommunity("Bearer $token", req) }
+                                .onSuccess {
+                                    refreshEvents()
+                                    openCommunity(it.id)
+                                    Toast.makeText(context, "Сообщество создано!", Toast.LENGTH_SHORT).show()
+                                }
+                                .onFailure {
+                                    Toast.makeText(context, "Не удалось создать сообщество", Toast.LENGTH_SHORT).show()
+                                }
+                        }
+                    },
                     onOpenCommunity = { cid -> openCommunity(cid) },
                     onCloseCommunity = { activeCommunity = null },
                     onToggleCommunity = { cid ->
@@ -328,14 +362,32 @@ fun JamHubApp() {
                                 }
                         }
                     },
-                    onCreateCommunityPost = { cid, text ->
+                    onUploadPostPhoto = { uri, onDone ->
                         scope.launch {
                             runCatching {
-                                ApiClient.api.createCommunityPost("Bearer $token", cid, CommunityPostCreateRequest(text))
+                                ApiClient.api.uploadPhoto(uriToMultipart(context, uri))
+                            }.onSuccess {
+                                onDone(it.url)
+                            }.onFailure {
+                                onDone("")
+                                Toast.makeText(context, "Ошибка загрузки фото", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    },
+                    onCreateCommunityPost = { cid, text, imageUrl ->
+                        scope.launch {
+                            runCatching {
+                                ApiClient.api.createCommunityPost(
+                                    "Bearer $token",
+                                    cid,
+                                    CommunityPostCreateRequest(text = text, imageUrl = imageUrl)
+                                )
                             }.onSuccess {
                                 openCommunity(cid)
                                 refreshEvents()
                                 Toast.makeText(context, "Пост опубликован!", Toast.LENGTH_SHORT).show()
+                            }.onFailure {
+                                Toast.makeText(context, "Не удалось опубликовать пост", Toast.LENGTH_SHORT).show()
                             }
                         }
                     },
@@ -372,6 +424,9 @@ fun JamHubApp() {
                                     messages = it.messages
                                     refreshNotifications()
                                 }
+                                .onFailure {
+                                    Toast.makeText(context, "Ошибка загрузки сообщений", Toast.LENGTH_SHORT).show()
+                                }
                         }
                     },
                     onCloseThread = { activePeer = null; refreshChats(); refreshNotifications() },
@@ -379,10 +434,18 @@ fun JamHubApp() {
                         val peerId = activePeer?.id ?: return@ChatsScreen
                         scope.launch {
                             runCatching { ApiClient.api.sendMessage("Bearer $token", peerId, MessageCreateRequest(text)) }
-                                .onSuccess {
-                                    val res = ApiClient.api.getChatMessages("Bearer $token", peerId)
-                                    activePeer = res.peer
-                                    messages = res.messages
+                                .onSuccess { sent ->
+                                    if (messages.none { it.id == sent.id }) {
+                                        messages = messages + sent
+                                    }
+                                    runCatching { ApiClient.api.getChatMessages("Bearer $token", peerId) }
+                                        .onSuccess { res ->
+                                            activePeer = res.peer
+                                            messages = res.messages
+                                        }
+                                }
+                                .onFailure {
+                                    Toast.makeText(context, "Не удалось отправить сообщение", Toast.LENGTH_SHORT).show()
                                 }
                         }
                     }
@@ -423,6 +486,23 @@ fun JamHubApp() {
                 )
             }
         }
+    }
+
+    if (showExitDialog) {
+        AlertDialog(
+            onDismissRequest = { showExitDialog = false },
+            title = { Text("Выйти из приложения?", fontWeight = FontWeight.Bold, color = PrimaryOrange) },
+            text = { Text("Вы действительно хотите закрыть JamHub?", fontSize = 14.sp, color = TextDark) },
+            confirmButton = {
+                Button(
+                    onClick = { activity?.finish() },
+                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryOrange)
+                ) { Text("Выйти") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showExitDialog = false }) { Text("Отмена") }
+            }
+        )
     }
 
     if (showNotifications) {
