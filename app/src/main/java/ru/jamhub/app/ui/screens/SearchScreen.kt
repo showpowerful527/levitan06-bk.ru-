@@ -1,16 +1,18 @@
 package ru.jamhub.app.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
@@ -20,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -39,6 +42,7 @@ fun SearchScreen(
     onCompanyToggle: (Boolean) -> Unit,
     onStartChat: (User) -> Unit
 ) {
+    val context = LocalContext.current
     val instruments = listOf("" to "Все", "Гитара" to "Гитара", "Бас" to "Бас", "Вокал" to "Вокал", "Ударные" to "Ударные")
     var selectedUser by remember { mutableStateOf<User?>(null) }
 
@@ -133,9 +137,9 @@ fun SearchScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(200.dp)
+                            .height(220.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFFF5E9D6)),
+                            .background(SplashBeige),
                         contentAlignment = Alignment.Center
                     ) {
                         if (u.avatarUrl.isNotBlank()) {
@@ -147,15 +151,18 @@ fun SearchScreen(
                             )
                         } else {
                             val initials = u.name.split(" ").take(2).mapNotNull { it.firstOrNull() }.joinToString("").uppercase()
-                            Text(initials, fontSize = 36.sp, fontWeight = FontWeight.Bold, color = PrimaryOrange)
+                            Text(initials, fontSize = 36.sp, fontWeight = FontWeight.Bold, color = SplashBrown)
                         }
                     }
                     Text(
-                        if (u.isOnline) "● Онлайн" else "○ Был(а) недавно",
+                        if (u.isOnline) "● Онлайн" else u.statusText.ifBlank { "Был(а) недавно" },
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = if (u.isOnline) OnlineGreen else TextMuted
                     )
+                    if (u.matchReason.isNotBlank()) {
+                        Text("Почему подходит: ${u.matchReason}", fontSize = 12.sp, color = MatchText, fontWeight = FontWeight.Medium)
+                    }
                     val inst = if (u.instrument.isNotBlank()) " • ${u.instrument}" else ""
                     Text("${u.city} • ${u.role}$inst", fontSize = 13.sp, color = PrimaryOrange, fontWeight = FontWeight.SemiBold)
                     Text("Уровень: ${u.skillLevel}", fontSize = 13.sp, color = TextMuted)
@@ -164,6 +171,25 @@ fun SearchScreen(
                     }
                     if (u.genres.isNotBlank()) {
                         Text("Жанры: ${u.genres}", fontSize = 13.sp, color = TextDark)
+                    }
+                    if (u.playlistUrl.isNotBlank()) {
+                        Surface(
+                            color = MatchBg,
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                runCatching {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u.playlistUrl)))
+                                }
+                            }
+                        ) {
+                            Text(
+                                "♫ Открыть плейлист (${u.playlistPlatform.ifBlank { "Ссылка" }})",
+                                color = MatchText,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(8.dp)
+                            )
+                        }
                     }
                     Text("О себе", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextDark)
                     Text(u.bio.ifBlank { "Пользователь пока не добавил описание." }, fontSize = 14.sp, color = TextDark)
@@ -199,18 +225,13 @@ fun UserCard(user: User, onOpenProfile: () -> Unit, onStartChat: () -> Unit) {
                     model = ApiClient.fullImageUrl(user.avatarUrl),
                     contentDescription = user.name,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(54.dp)
-                        .clip(CircleShape)
+                    modifier = Modifier.size(54.dp).clip(CircleShape)
                 )
             } else {
                 val initials = user.name.split(" ").take(2).mapNotNull { it.firstOrNull() }.joinToString("").uppercase()
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(54.dp)
-                        .clip(CircleShape)
-                        .background(BorderWarm)
+                    modifier = Modifier.size(54.dp).clip(CircleShape).background(BorderWarm)
                 ) {
                     Text(initials, fontWeight = FontWeight.Bold, color = PrimaryOrange, fontSize = 16.sp)
                 }
@@ -223,10 +244,10 @@ fun UserCard(user: User, onOpenProfile: () -> Unit, onStartChat: () -> Unit) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("${user.name}, ${user.age}", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TextDark)
+                    Text("${user.name}, ${user.age}", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TextDark, modifier = Modifier.weight(1f))
                     Surface(color = MatchBg, shape = RoundedCornerShape(999.dp)) {
                         Text(
-                            "Совпадение ${user.matchScore}%",
+                            "${user.matchScore}%",
                             color = MatchText,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
@@ -237,7 +258,10 @@ fun UserCard(user: User, onOpenProfile: () -> Unit, onStartChat: () -> Unit) {
                 val inst = if (user.instrument.isNotBlank()) " • ${user.instrument}" else ""
                 Text("${user.role}$inst • ${user.city}", fontSize = 12.sp, color = TextMuted)
                 Spacer(Modifier.height(4.dp))
-                Text(user.bio.ifBlank { "Жанры: ${user.genres}" }, fontSize = 13.sp, color = TextDark)
+                Text(user.bio.ifBlank { "Жанры: ${user.genres}" }, fontSize = 13.sp, color = TextDark, maxLines = 2)
+                if (user.matchReason.isNotBlank()) {
+                    Text(user.matchReason, fontSize = 11.sp, color = MatchText)
+                }
                 Spacer(Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -245,7 +269,7 @@ fun UserCard(user: User, onOpenProfile: () -> Unit, onStartChat: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        if (user.isOnline) "● Онлайн" else "○ Был(а) недавно",
+                        if (user.isOnline) "● Онлайн" else user.statusText.ifBlank { "Был(а) недавно" },
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = if (user.isOnline) OnlineGreen else TextMuted
