@@ -133,6 +133,13 @@ data class Community(
     @SerializedName("is_member") val isMember: Boolean = false
 )
 
+data class CommunityCreateRequest(
+    val name: String,
+    val city: String = "Москва",
+    val genre: String = "Рок",
+    val description: String = ""
+)
+
 data class CommunityPost(
     val id: Int,
     @SerializedName("community_id") val communityId: Int,
@@ -141,6 +148,7 @@ data class CommunityPost(
     @SerializedName("author_avatar_url") val authorAvatarUrl: String = "",
     @SerializedName("author_role") val authorRole: String = "",
     val text: String,
+    @SerializedName("image_url") val imageUrl: String = "",
     @SerializedName("created_at") val createdAt: String = ""
 )
 
@@ -164,7 +172,8 @@ data class CommunityToggleResponse(
 )
 
 data class CommunityPostCreateRequest(
-    val text: String
+    val text: String = "",
+    @SerializedName("image_url") val imageUrl: String = ""
 )
 
 data class NotificationItem(

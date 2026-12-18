@@ -71,6 +71,12 @@ interface JamHubApi {
     @GET("api/communities")
     suspend fun listCommunities(@Header("Authorization") auth: String? = null): List<Community>
 
+    @POST("api/communities")
+    suspend fun createCommunity(
+        @Header("Authorization") auth: String,
+        @Body body: CommunityCreateRequest
+    ): Community
+
     @GET("api/communities/{communityId}")
     suspend fun getCommunityDetail(
         @Header("Authorization") auth: String? = null,
